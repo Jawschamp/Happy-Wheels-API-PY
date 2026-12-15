@@ -1,0 +1,66 @@
+{
+  "verified_nonempty_xml": [
+    {
+      "action": "search_by_name",
+      "example_payload": {
+        "page": "1",
+        "sortby": "newest",
+        "uploaded": "anytime",
+        "sterm": "test"
+      },
+      "notes": "76109+ byte XML, 500 levels"
+    },
+    {
+      "action": "search_by_name",
+      "example_payload": {
+        "sortby": "oldest",
+        "uploaded": "anytime",
+        "sterm": "level"
+      }
+    },
+    {
+      "action": "search_by_name",
+      "example_payload": {
+        "sortby": "rating",
+        "uploaded": "anytime",
+        "sterm": "level"
+      }
+    },
+    {
+      "action": "search_by_name",
+      "example_payload": {
+        "sortby": "newest",
+        "uploaded": "month",
+        "sterm": "level"
+      }
+    },
+    {
+      "action": "get_all",
+      "example_payload": {
+        "page": "1",
+        "sortby": "plays",
+        "uploaded": "anytime"
+      },
+      "notes": "126677 byte XML, 500 levels"
+    }
+  ],
+  "transport": {
+    "https": true,
+    "http_redirects_to_https": true
+  },
+  "profile_html": {
+    "url": "https://totaljerkface.com/profile.tjf?uid=2",
+    "verified": true,
+    "username": "Jim Bonacci"
+  },
+  "failed_or_inconclusive": [
+    "get_level (empty 200 then CF 403)",
+    "get_featured",
+    "get_pub_by_user",
+    "search_by_user nonempty (throttle/CF)",
+    "replay.hw",
+    "action=trending/popular/get_trending",
+    "GET get_level.hw",
+    "alternate paths /get_user.hw /level.hw (404)"
+  ]
+}

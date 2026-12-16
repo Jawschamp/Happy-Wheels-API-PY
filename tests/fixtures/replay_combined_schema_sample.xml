@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema sample shaped like replay.hw get_combined. Not a live capture. -->
+<combined_data>
+  <lv id="22" ln="Sample Level" ui="2" un="Jim Bonacci" rg="3.5" vs="10" ps="100" dp="2020-01-02" pc="1">
+    <uc>level description</uc>
+  </lv>
+  <rp id="11" li="22" ui="2" un="Jim Bonacci" rg="4.2" vs="8" vw="40" dc="2026-12-11 08:15:30" pc="1" ct="915" ar="win" vr="1.9">
+    <uc>clean finish</uc>
+  </rp>
+</combined_data>

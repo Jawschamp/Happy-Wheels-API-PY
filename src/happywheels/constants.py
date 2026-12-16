@@ -6,7 +6,16 @@ from enum import Enum
 
 DEFAULT_BASE_URL = "https://totaljerkface.com"
 LEVEL_ENDPOINT = "/get_level.hw"
+REPLAY_ENDPOINT = "/replay.hw"
 PROFILE_PATH = "/profile.tjf"
+PROFILE_REPLAYS_PATH = "/profile_replays.tjf"
+PROFILE_LEVELS_PATH = "/profile_levels.tjf"
+PROFILE_FAVS_PATH = "/profile_favs.tjf"
+NEWS_PATH = "/news.tjf"
+NEWS_COMMENTS_PATH = "/news_comments.tjf"
+
+# Replay browser fetches 500 records per `page` (a "set"); the list UI shows 50.
+REPLAY_SET_SIZE = 500
 
 # Observed page size in successful <lvs pp="500"> responses.
 DEFAULT_PAGE_SIZE = 500
@@ -52,3 +61,12 @@ class SearchBy(str, Enum):
 
     NAME = "name"
     USER = "user"
+
+
+class ReplaySortBy(str, Enum):
+    """Known `sortby` values used by `replay.hw` `get_all_by_level`."""
+
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    RATING = "rating"
+    COMPLETION_TIME = "completion_time"

@@ -42,7 +42,7 @@ Observed field meanings (from live samples + consistent community mapping):
 | `@dp` | Publish date (`YYYY-MM-DD`) |
 | `@ps` | Play count |
 | `@vs` | Vote count |
-| `@rg` | Weighted rating |
+| `@rg` | Weighted rating. The game displays a converted 0-5 average from this value and `@vs`. |
 | `@pc` | Character index |
 | `uc` | Description (may be empty/null) |
 | `@pg` / `@pp` | Page number / page size (observed `pp=500`) |
@@ -84,7 +84,14 @@ docs unless noted.**
 | `GET /news_comments.tjf?nid=92` | 200 HTML, header `Comments — Page 1`, 65 comment rows. |
 | `GET /news_comments.tjf?nid=92&pg=1` | 200 HTML, header `Comments — Page 2`. `page=2` without `pg` stayed on page 1. |
 | `comments.download(92)` | 221 comments across 4 pages, matching the news comment count. |
+| `news.download()` | 84 posts across 12 pages. |
 | `GET /profile_replays.tjf?uid=2` | 200 HTML, `Replays Created by Jim Bonacci`, 456 `replay_id` links, no pagination controls. |
+| `GET /profile_replays.tjf?uid=1` | 200 HTML, `Ben Haynes has no saved replays`, zero rows. |
+| `GET /profile_levels.tjf?uid=2` | 200 HTML, `Levels created by Jim Bonacci`, 26 rows with displayed rating and `YYYY-MM-DD` dates. |
+| `GET /profile_favs.tjf?uid=2` | 200 HTML, `Jim Bonacci's favorite levels`, 22 rows with displayed rating. |
+| `GET /profile_levels.tjf?uid=1` | 200 HTML, `Ben Haynes has no published levels`. |
+| `GET /profile_favs.tjf?uid=1` | 200 HTML, `Ben Haynes has no favorite levels`. |
+| `GET /profile_replays.tjf?uid=3` | 200 HTML, inactive account, no list. |
 
 Comment rows use `div.forum_area.force_wrap`, `By <a href="profile.tjf?uid=…">name</a> on Month DD, YYYY`, then the comment text.
 

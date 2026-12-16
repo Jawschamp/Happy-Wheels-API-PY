@@ -68,6 +68,23 @@ def character_name(index: int) -> str:
     return f"Unknown({index})"
 
 
+def average_rating(weighted_rating: float, votes: int) -> float:
+    """Convert the API weighted rating into the 0-5 average the game displays.
+
+    The Flash client starts from a prior of 10 votes at 2.5, then clamps the
+    result to ``[0, 5]``. ``Level.rating`` and ``Replay.rating`` stay the raw
+    weighted ``@rg`` value.
+    """
+    if votes <= 0:
+        return 0.0
+    prior_votes = 10.0
+    prior_mean = 2.5
+    raw = (weighted_rating - prior_mean * prior_votes / (votes + prior_votes)) / (
+        votes / (votes + prior_votes)
+    )
+    return min(5.0, max(raw, 0.0))
+
+
 @dataclass(frozen=True, slots=True)
 class User:
     """A Happy Wheels user reference (id and/or username)."""
@@ -127,6 +144,11 @@ class Level:
     @property
     def character(self) -> str:
         return character_name(self.character_id)
+
+    @property
+    def average_rating(self) -> float:
+        """Displayed 0-5 rating derived from weighted ``rating`` and ``votes``."""
+        return average_rating(self.rating, self.votes)
 
     @property
     def url(self) -> str:
@@ -264,6 +286,11 @@ class Replay:
         return character_name(self.character_id)
 
     @property
+    def average_rating(self) -> float:
+        """Displayed 0-5 rating derived from weighted ``rating`` and ``votes``."""
+        return average_rating(self.rating, self.votes)
+
+    @property
     def completed(self) -> bool:
         return 0 < self.frames < 6000
 
@@ -361,6 +388,44 @@ class UserReplay:
     @property
     def url(self) -> str:
         return f"https://totaljerkface.com/happy_wheels.tjf?replay_id={self.id}"
+
+
+@dataclass(frozen=True, slots=True)
+class ProfileLevel:
+    """One level row from a profile levels or favorites page.
+
+    The rating column on those pages is the displayed rating, not the weighted
+    ``@rg`` value from level XML.
+    """
+
+    id: int
+    name: str
+    rating: float
+    created_at: date | None
+    user_id: int
+
+    @property
+    def url(self) -> str:
+        return f"https://totaljerkface.com/happy_wheels.tjf?level_id={self.id}"
+
+
+@dataclass(frozen=True, slots=True)
+class ProfileLevelPage:
+    """Level rows scraped from `profile_levels.tjf` or `profile_favs.tjf`."""
+
+    user_id: int
+    username: str
+    levels: tuple[ProfileLevel, ...]
+    kind: str = "created"
+
+    def __iter__(self) -> Iterator[ProfileLevel]:
+        return iter(self.levels)
+
+    def __len__(self) -> int:
+        return len(self.levels)
+
+    def __getitem__(self, index: int) -> ProfileLevel:
+        return self.levels[index]
 
 
 @dataclass(frozen=True, slots=True)

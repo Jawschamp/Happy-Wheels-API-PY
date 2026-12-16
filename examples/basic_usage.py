@@ -30,7 +30,13 @@ def main() -> None:
             replays = hw.users.replays(2)
             print(f"profile replays: {len(replays)}")
             if replays:
-                print(f"  latest: {replays[0].id} {replays[0].level_name!r}")
+                print(f"  latest: {replays[0].id} {replays[0].level_name!r} rating={replays[0].rating}")
+
+            created = hw.users.created_levels(2)
+            favorites = hw.users.favorites(2)
+            print(f"created levels: {len(created)}; favorites: {len(favorites)}")
+            if created:
+                print(f"  {created[0].name!r} rating={created[0].rating}")
 
             news = hw.news.list()
             print(f"news: {len(news)} posts, {news.total_pages} pages")

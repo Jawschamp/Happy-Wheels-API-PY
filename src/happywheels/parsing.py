@@ -13,6 +13,8 @@ from .models import (
     NewsComment,
     NewsPage,
     NewsPost,
+    ProfileLevel,
+    ProfileLevelPage,
     User,
     UserProfile,
     UserReplay,
@@ -479,6 +481,10 @@ class _UserReplayHTMLParser(HTMLParser):
             match = re.match(r"Replays Created by\s+(.+)$", text)
             if match:
                 self.username = match.group(1).strip()
+            else:
+                empty = re.match(r"(.+?)\s+has no saved replays$", text)
+                if empty:
+                    self.username = empty.group(1).strip()
         if self._in_cell and tag == "div":
             self._in_cell = False
             self._cells.append(_collapse_text(self._cell_chunks))
@@ -525,6 +531,134 @@ def parse_user_replays_html(html_text: str, user_id: int) -> UserReplayPage:
             f"Failed to parse profile replays HTML: {exc}",
             body_preview=preview(html_text),
         ) from exc
+    if "account is not active" in html_text.lower():
+        raise NotFoundError(f"User id {user_id} is not active")
     if not parser.username:
         raise NotFoundError(f"No replay list found for user id {user_id}")
     return UserReplayPage(user_id=user_id, username=parser.username, replays=tuple(parser.replays))
+
+
+class _ProfileLevelHTMLParser(HTMLParser):
+    def __init__(self, user_id: int) -> None:
+        super().__init__(convert_charrefs=True)
+        self.user_id = user_id
+        self.username = ""
+        self.kind = ""
+        self.levels: list[ProfileLevel] = []
+        self._in_header = False
+        self._header_chunks: list[str] = []
+        self._in_row = False
+        self._row_depth = 0
+        self._cells: list[str] = []
+        self._cell_chunks: list[str] = []
+        self._in_cell = False
+        self._level_id: int | None = None
+        self._level_name = ""
+        self._capture_name = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs_dict = {key: (value or "") for key, value in attrs}
+        classes = attrs_dict.get("class", "").split()
+        if tag == "span" and "profile_pink" in classes:
+            self._in_header = True
+            self._header_chunks = []
+        if tag == "li" and "white_li" in classes:
+            self._in_row = True
+            self._row_depth = 1
+            self._cells = []
+            self._level_id = None
+            self._level_name = ""
+            return
+        if self._in_row and tag == "li":
+            self._row_depth += 1
+        if self._in_row and tag == "div" and "center_text" in classes:
+            self._in_cell = True
+            self._cell_chunks = []
+        if self._in_row and tag == "span" and "profile_list" in classes:
+            self._capture_name = True
+        if self._in_row and tag == "a":
+            match = re.search(r"level_id=(\d+)", attrs_dict.get("href", ""))
+            if match:
+                self._level_id = int(match.group(1))
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._in_header and tag == "span":
+            self._in_header = False
+            text = _collapse_text(self._header_chunks)
+            created = re.match(r"Levels created by\s+(.+)$", text)
+            favorites = re.match(r"(.+?)'s favorite levels$", text)
+            empty_created = re.match(r"(.+?)\s+has no published levels$", text)
+            empty_favorites = re.match(r"(.+?)\s+has no favorite levels$", text)
+            if created:
+                self.username = created.group(1).strip()
+                self.kind = "created"
+            elif favorites:
+                self.username = favorites.group(1).strip()
+                self.kind = "favorites"
+            elif empty_created:
+                self.username = empty_created.group(1).strip()
+                self.kind = "created"
+            elif empty_favorites:
+                self.username = empty_favorites.group(1).strip()
+                self.kind = "favorites"
+        if self._in_cell and tag == "div":
+            self._in_cell = False
+            self._cells.append(_collapse_text(self._cell_chunks))
+            self._cell_chunks = []
+        if self._in_row and tag == "span" and self._capture_name:
+            self._level_name = _collapse_text(self._cell_chunks) or self._level_name
+            self._capture_name = False
+        if self._in_row and tag == "li":
+            self._row_depth -= 1
+            if self._row_depth <= 0:
+                self._in_row = False
+                if self._level_id is None:
+                    return
+                name = self._level_name or (self._cells[0] if self._cells else "")
+                rating = _as_float(self._cells[1]) if len(self._cells) > 1 else 0.0
+                created = _parse_date(self._cells[2]) if len(self._cells) > 2 else None
+                self.levels.append(
+                    ProfileLevel(
+                        id=self._level_id,
+                        name=name,
+                        rating=rating,
+                        created_at=created,
+                        user_id=self.user_id,
+                    )
+                )
+
+    def handle_data(self, data: str) -> None:
+        if self._in_header:
+            self._header_chunks.append(data)
+        if self._in_cell:
+            self._cell_chunks.append(data)
+
+
+def parse_profile_levels_html(
+    html_text: str,
+    user_id: int,
+    *,
+    kind: str,
+) -> ProfileLevelPage:
+    """Parse `profile_levels.tjf` or `profile_favs.tjf` HTML."""
+    if not html_text or not html_text.strip():
+        raise ParseError("Empty profile level list HTML", body_preview="")
+    if "account is not active" in html_text.lower():
+        raise NotFoundError(f"User id {user_id} is not active")
+    parser = _ProfileLevelHTMLParser(user_id)
+    try:
+        parser.feed(html_text)
+        parser.close()
+    except Exception as exc:
+        raise ParseError(
+            f"Failed to parse profile level list HTML: {exc}",
+            body_preview=preview(html_text),
+        ) from exc
+    if not parser.username or parser.kind != kind:
+        raise NotFoundError(f"No {kind} level list found for user id {user_id}")
+    return ProfileLevelPage(
+        user_id=user_id,
+        username=parser.username,
+        levels=tuple(parser.levels),
+        kind=kind,
+    )

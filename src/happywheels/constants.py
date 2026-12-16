@@ -9,6 +9,8 @@ LEVEL_ENDPOINT = "/get_level.hw"
 REPLAY_ENDPOINT = "/replay.hw"
 PROFILE_PATH = "/profile.tjf"
 PROFILE_REPLAYS_PATH = "/profile_replays.tjf"
+PROFILE_LEVELS_PATH = "/profile_levels.tjf"
+PROFILE_FAVS_PATH = "/profile_favs.tjf"
 NEWS_PATH = "/news.tjf"
 NEWS_COMMENTS_PATH = "/news_comments.tjf"
 

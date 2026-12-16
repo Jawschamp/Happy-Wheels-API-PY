@@ -29,6 +29,7 @@ class HappyWheels:
         popular = hw.levels.popular()
         comments = hw.comments.for_news(92)
         replays = hw.users.replays(2)
+        favorites = hw.users.favorites(2)
     """
 
     def __init__(

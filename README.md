@@ -26,7 +26,7 @@ hw = HappyWheels()
 
 levels = hw.levels.search("Impossible")
 for level in levels:
-    print(level.id, level.name, level.author.username, level.rating)
+    print(level.id, level.name, level.author.username, level.rating, level.average_rating)
 
 users = hw.users.search("PlayerName")
 for user in users:
@@ -42,6 +42,11 @@ print(profile.username, profile.date_joined, profile.location)
 # Public replay list and news comments (verified live)
 for replay in hw.users.replays(2):
     print(replay.id, replay.level_name, replay.rating)
+
+created = hw.users.created_levels(2)
+favorites = hw.users.favorites(2)
+print(created[0].name, created[0].rating, favorites[0].name)
+hw.users.download(2, "jim.json")
 
 news = hw.news.list()
 comments = hw.comments.download(news[0].id, "comments.json")
@@ -171,6 +176,30 @@ from the pagination buttons and can write JSON.
 News comments are the site's public comment threads. A replay's own note is
 `Replay.comment`. This client downloads comments and does not post them.
 
+### `hw.users.created_levels(user_id)` / `hw.users.favorites(user_id)`
+
+`GET /profile_levels.tjf?uid=…` and `GET /profile_favs.tjf?uid=…` —
+**live-verified**. Each row has level id, name, displayed rating, and created
+date. Jim Bonacci's pages listed 26 published levels and 22 favorites. A user
+with none of those lists gets an empty page. Users with no saved replays are
+parsed the same way.
+
+`Level.rating` and `Replay.rating` remain the weighted `@rg` value from XML.
+`Level.average_rating` and `Replay.average_rating` convert that weighted value
+and the vote count into the 0-5 average the game displays.
+
+Submitting a rating is a logged-in game action (`set_level.hw`,
+`action=rate_level`). This client reads ratings and does not cast votes.
+
+### `hw.users.download(user_id, path=None)`
+
+Downloads the public profile, created levels, replays, and favorites. Writes
+JSON when `path` is given.
+
+### `hw.news.download(path=None)`
+
+Downloads every news page and can write JSON.
+
 ### `hw.users.levels(user_id, ...)`
 
 `action=get_pub_by_user` — probed but not confirmed with a non-empty body here.
@@ -186,6 +215,8 @@ UserProfile(id, username, active, date_joined, website, location, gender)
 Replay(id, level_id, author, comment, created_at, frames, views, rating)
 ReplayDownload(replay_id, level_id, recording, level_record)
 UserReplay(id, level_name, rating, created_at)
+ProfileLevel(id, name, rating, created_at)
+ProfileLevelPage(user_id, username, levels, kind)
 NewsPost(id, title, author, published_at, body, comment_count)
 NewsComment(author, posted_at, body)
 ```
@@ -218,7 +249,8 @@ from live probes (see `docs/API_PROBE.md`):
 5. **Author “search” returns levels**, not a dedicated user index.
 6. **No official schema** — field meanings are inferred from live XML samples.
 7. Original translator bugs (`in` vs `ln`, `pc` as “player count”) are corrected:
-   `ln` = name, `ps` = plays, `pc` = character index, `vs` = votes, `rg` = rating.
+   `ln` = name, `ps` = plays, `pc` = character index, `vs` = votes, `rg` = weighted rating.
+   The rating shown in the game and on profile pages is the converted average.
 
 ## Development
 
@@ -229,7 +261,7 @@ pytest
 
 Fixtures under `tests/fixtures/` are trimmed from real responses captured during
 live probing (search / get_all / profile HTML / news / news comments / profile
-replays). Replay XML and binary fixtures are protocol samples shaped like the
+replays / profile levels / favorites). Replay XML and binary fixtures are protocol samples shaped like the
 game client, because live `replay.hw` bodies were not available here.
 
 ## License

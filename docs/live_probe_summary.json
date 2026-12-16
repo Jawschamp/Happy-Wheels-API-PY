@@ -56,7 +56,9 @@
   "verified_html_2026_12_16": {
     "news": "GET /news.tjf and /news.tjf?pg=1",
     "news_comments": "GET /news_comments.tjf?nid=92 and pg=1; download collected 221 comments",
-    "profile_replays": "GET /profile_replays.tjf?uid=2 listed 456 replays"
+    "profile_replays": "GET /profile_replays.tjf?uid=2 listed 456 replays",
+    "profile_levels": "GET /profile_levels.tjf?uid=2 listed 26 levels with displayed ratings",
+    "profile_favorites": "GET /profile_favs.tjf?uid=2 listed 22 favorite levels with displayed ratings"
   },
   "failed_or_inconclusive": [
     "get_level (empty 200 then CF 403)",

@@ -53,12 +53,17 @@
     "verified": true,
     "username": "Jim Bonacci"
   },
+  "verified_html_2026_12_16": {
+    "news": "GET /news.tjf and /news.tjf?pg=1",
+    "news_comments": "GET /news_comments.tjf?nid=92 and pg=1; download collected 221 comments",
+    "profile_replays": "GET /profile_replays.tjf?uid=2 listed 456 replays"
+  },
   "failed_or_inconclusive": [
     "get_level (empty 200 then CF 403)",
     "get_featured",
     "get_pub_by_user",
     "search_by_user nonempty (throttle/CF)",
-    "replay.hw",
+    "replay.hw (Cloudflare 403, including the official game page request on 2026-12-16)",
     "action=trending/popular/get_trending",
     "GET get_level.hw",
     "alternate paths /get_user.hw /level.hw (404)"

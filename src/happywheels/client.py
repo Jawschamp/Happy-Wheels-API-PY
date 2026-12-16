@@ -7,9 +7,12 @@ from typing import Any
 import requests
 
 from .cache import TTLCache
+from .comments import CommentsAPI
 from .constants import DEFAULT_BASE_URL
 from .http import HttpClient
 from .levels import LevelsAPI
+from .news import NewsAPI
+from .replays import ReplaysAPI
 from .users import UsersAPI
 
 
@@ -24,6 +27,8 @@ class HappyWheels:
         levels = hw.levels.search("Impossible")
         users = hw.users.search("PlayerName")
         popular = hw.levels.popular()
+        comments = hw.comments.for_news(92)
+        replays = hw.users.replays(2)
     """
 
     def __init__(
@@ -75,7 +80,10 @@ class HappyWheels:
 
         self._http = HttpClient(**kwargs)
         self.levels = LevelsAPI(self._http)
-        self.users = UsersAPI(self._http, self.levels)
+        self.replays = ReplaysAPI(self._http)
+        self.users = UsersAPI(self._http, self.levels, self.replays)
+        self.news = NewsAPI(self._http)
+        self.comments = CommentsAPI(self._http)
 
     @property
     def http(self) -> HttpClient:

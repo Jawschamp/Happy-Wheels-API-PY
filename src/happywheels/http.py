@@ -185,7 +185,10 @@ class HttpClient:
         text = self.request_text("POST", path, data=data, use_cache=use_cache)
         if not text.strip():
             return {}
-        if _looks_like_cloudflare(text) or text.lstrip().lower().startswith("<!doctype html"):
+        stripped = text.lstrip()
+        if stripped.lower().startswith("failure"):
+            raise_api_failure(stripped)
+        if _looks_like_cloudflare(text) or stripped.lower().startswith("<!doctype html"):
             raise RateLimitError(
                 "Received HTML/Cloudflare body instead of XML from the Happy Wheels API.",
                 body_preview=preview(text),
@@ -203,6 +206,135 @@ class HttpClient:
 
     def get_text(self, path: str, *, params: Mapping[str, Any] | None = None, use_cache: bool = True) -> str:
         return self.request_text("GET", path, params=params, use_cache=use_cache)
+
+    def request_bytes(
+        self,
+        method: str,
+        path: str,
+        *,
+        data: Mapping[str, Any] | None = None,
+        params: Mapping[str, Any] | None = None,
+    ) -> bytes:
+        """Perform an HTTP request and return the raw response body.
+
+        Binary replay downloads cannot use :meth:`request_text`, because
+        ``response.text`` would corrupt the recording bytes. Bodies are not
+        cached.
+        """
+        url = self.build_url(path)
+        method_u = method.upper()
+        payload = _normalize_mapping(data)
+        query = _normalize_mapping(params)
+
+        last_error: Exception | None = None
+        body = b""
+        for attempt in range(self.max_retries + 1):
+            try:
+                response = self.session.request(
+                    method_u,
+                    url,
+                    data=payload or None,
+                    params=query or None,
+                    timeout=self.timeout,
+                )
+            except requests.Timeout as exc:
+                last_error = HTTPError(
+                    f"Request timed out after {self.timeout}s ({method_u} {url})",
+                    url=url,
+                )
+                if attempt >= self.max_retries:
+                    raise last_error from exc
+                self._sleep(attempt)
+                continue
+            except requests.RequestException as exc:
+                last_error = HTTPError(f"Request failed: {exc}", url=url)
+                if attempt >= self.max_retries:
+                    raise last_error from exc
+                self._sleep(attempt)
+                continue
+
+            body = response.content or b""
+            status = response.status_code
+            preview_text = _decode_preview(body)
+
+            if status == 403 and _looks_like_cloudflare(preview_text):
+                last_error = RateLimitError(
+                    "Cloudflare challenge/block while calling Happy Wheels API; "
+                    "retry later or reduce request rate.",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview=preview(preview_text),
+                )
+                if attempt >= self.max_retries:
+                    raise last_error
+                self._sleep(attempt, jitter=True)
+                continue
+
+            if status >= 500:
+                last_error = HTTPError(
+                    f"Server error HTTP {status} for {method_u} {url}",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview=preview(preview_text),
+                )
+                if attempt >= self.max_retries:
+                    raise last_error
+                self._sleep(attempt)
+                continue
+
+            if status == 429:
+                last_error = RateLimitError(
+                    f"Rate limited (HTTP 429) for {method_u} {url}",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview=preview(preview_text),
+                )
+                if attempt >= self.max_retries:
+                    raise last_error
+                self._sleep(attempt, jitter=True)
+                continue
+
+            if status >= 400:
+                raise HTTPError(
+                    f"HTTP {status} for {method_u} {url}",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview=preview(preview_text),
+                )
+
+            if status == 200 and body == b"" and method_u == "POST" and payload:
+                last_error = RateLimitError(
+                    "Empty HTTP 200 response from the Happy Wheels API "
+                    "(possible soft rate limit). Retrying with backoff.",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview="",
+                )
+                if attempt >= self.max_retries:
+                    break
+                self._sleep(attempt, jitter=True)
+                continue
+
+            if _looks_like_cloudflare(preview_text) or preview_text.lstrip().lower().startswith(
+                "<!doctype html"
+            ):
+                raise RateLimitError(
+                    "Received HTML/Cloudflare body instead of replay data from the Happy Wheels API.",
+                    status_code=status,
+                    url=str(response.url),
+                    body_preview=preview(preview_text),
+                )
+            return body
+
+        if last_error is not None and body == b"":
+            return b""
+        if last_error is not None:
+            raise last_error
+        return b""
+
+    def post_bytes(self, path: str, data: Mapping[str, Any]) -> bytes:
+        """POST form data and return the raw response body."""
+        return self.request_bytes("POST", path, data=data)
 
     def _sleep(self, attempt: int, *, jitter: bool = False) -> None:
         delay = self.backoff_factor * (2**attempt)
@@ -225,3 +357,17 @@ def _normalize_mapping(data: Mapping[str, Any] | None) -> dict[str, str]:
 def _looks_like_cloudflare(body: str) -> bool:
     lowered = body.lower()
     return "just a moment" in lowered or "cf-browser-verification" in lowered or "cloudflare" in lowered and "challenge" in lowered
+
+
+def _decode_preview(body: bytes, limit: int = 400) -> str:
+    return body[:limit].decode("utf-8", errors="replace")
+
+
+def raise_api_failure(body: str) -> None:
+    """Raise when the game API returns a ``failure:<code>`` body."""
+    text = body.strip()
+    code = text.split(":", 1)[1].strip() if ":" in text else text
+    raise HTTPError(
+        f"Happy Wheels API failure: {code or 'unknown'}",
+        body_preview=preview(text),
+    )

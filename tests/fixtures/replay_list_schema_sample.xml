@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema sample shaped like replay.hw get_all_by_level. Not a live capture. -->
+<rps>
+  <rp id="11" li="22" ui="2" un="Jim Bonacci" rg="4.2" vs="8" vw="40" dc="2026-12-11 08:15:30" pc="1" ct="915" ar="win" vr="1.9">
+    <uc>clean finish</uc>
+  </rp>
+  <rp id="12" li="22" ui="9" un="Other" rg="1.5" vs="2" vw="3" dc="2026-12-10 01:02:03" pc="0" ct="7200" ar="mac" vr="1.8">
+    <uc></uc>
+  </rp>
+</rps>
